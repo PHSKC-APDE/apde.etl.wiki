@@ -15,13 +15,13 @@ check for any remaining data quality issues.
 
 In essence, the function draws data from SQL Server, a data.table or
 data.frame in R’s memory, or via the
-[`rads::get_data_xxx`](https://github.com/PHSKC-APDE/rads/wiki/get_data)
-functions. It identifies missing data and assesses changes in numeric
-statistics and categorical frequency distributions over time. Results
-are provided as tables that can be filtered and reviewed (and easily
-read into Tableau) and as PDF graphs that help identify changes over
-time. Optionally, it can check if variables align with CHI (Community
-Health Indicators) standards.
+[`apde.data`](https://github.com/PHSKC-APDE/apde.data/blob/main/inst/docs/loading_data.md)
+data loading functions (e.g., `apde.data::birth()`). It identifies
+missing data and assesses changes in numeric statistics and categorical
+frequency distributions over time. Results are provided as tables that
+can be filtered and reviewed (and easily read into Tableau) and as PDF
+graphs that help identify changes over time. Optionally, it can check if
+variables align with CHI (Community Health Indicators) standards.
 
 # Sneak peek at QA output
 
@@ -96,11 +96,11 @@ missing between adjacent time periods.
 |        2014 | birthplace_city | 89858 |      1.000 | NA         |
 |        2015 | birthplace_city | 90371 |      1.000 | NA         |
 |        2016 | birthplace_city | 91756 |      1.000 | NA         |
-|        2017 | birthplace_city |  1347 |      0.015 | -98.5%     |
-|        2018 | birthplace_city |  1398 |      0.016 | NA         |
-|        2019 | birthplace_city |  1365 |      0.016 | NA         |
-|        2020 | birthplace_city |  1423 |      0.017 | NA         |
-|        2021 | birthplace_city |  1595 |      0.019 | NA         |
+|        2017 | birthplace_city |  1353 |      0.015 | -98.5%     |
+|        2018 | birthplace_city |  1412 |      0.016 | NA         |
+|        2019 | birthplace_city |  1379 |      0.016 | NA         |
+|        2020 | birthplace_city |  1438 |      0.017 | NA         |
+|        2021 | birthplace_city |  1605 |      0.019 | NA         |
 
 ### values
 
@@ -147,7 +147,7 @@ use it!
 Start by loading the package:
 
 ``` r
-library(apde)
+library(apde.etl)
 ```
 
 # Function arguments
@@ -161,7 +161,7 @@ possible arguments as described in the helpfile
 ## `data_source_type`
 
 Character string specifying the type of data source. Must be one of
-`'r_dataframe'`, `'sql_server'`, or `'rads'`.
+`'r_dataframe'`, `'sql_server'`, or `'apde.data'`.
 
 ## `connection`
 
@@ -174,53 +174,55 @@ List of data related parameters specific to the data source. Not all
 parameters are needed for all data sources. Please review the examples
 for details.
 
-- ### `data_params$check_chi`
+- \### `data_params$check_chi`
 
   Logical vector of length 1. When `check_chi = TRUE`, function will add
   any available CHI related variables to `data_params$cols` and, if they
-  are categorical, will assess whether their values align with standards
-  in `rads.data::misc_chi_byvars`.<br>Default is `check_chi = FALSE`.
+  are categorical, will assess whether their values align with the
+  standards in `chi_standard_varnames` (a dataset included in
+  `apde.etl`).<br>Default is `check_chi = FALSE`.
 
-- ### `data_params$cols`
+- \### `data_params$cols`
 
   Character vector specifying the column names to analyze, e.g.,
   `cols = c('race4', 'birth_weight_grams', 'birthplace_city')`.
 
-- ### `data_params$time_range`
+- \### `data_params$time_range`
 
   Character vector of length 2 specifying the start and end of the time
   range, e.g., `time_range = c(2015, 2024)`.
 
-- ### `data_params$time_var`
+- \### `data_params$time_var`
 
   Character string specifying the time interval variable, e.g.,
   `time_var = 'chi_year'`.
 
-- ### `data_params$data`
+- \### `data_params$data`
 
   Name of a data.frame or data.table that you want to assess with this
   function, e.g., `data = myDataTable`.<br>**Required only when
   `data_source_type = 'r_dataframe'`**.
 
-- ### `data_params$function_name`
+- \### `data_params$function_name`
 
-  Character string specifying the relevant rads::get_data_xxx function,
-  e.g., `function_name = 'get_data_birth'`.<br>**Required only when
-  `data_source_type = 'rads'`**.
+  Character string specifying the relevant `apde.data::xxx` function,
+  e.g., `function_name = 'birth'`, which fetches birth data with
+  `apde.data::birth()`.<br>**Required only when
+  `data_source_type = 'apde.data'`**.
 
-- ### `data_params$kingco`
+- \### `data_params$kingco`
 
   Logical vector of length 1. Identifies whether you want limit the data
   to King County.<br>**Required only when
-  `data_source_type = 'rads'`**.<br>Default is `kingco = TRUE`.
+  `data_source_type = 'apde.data'`**.<br>Default is `kingco = TRUE`.
 
-- ### `data_params$version`
+- \### `data_params$version`
 
   Character string specifying either `'final'` or
   `'stage'`.<br>**Required only when
-  `data_source_type = 'rads'`**.<br>Default is `version = 'stage'`.
+  `data_source_type = 'apde.data'`**.<br>Default is `version = 'stage'`.
 
-- ### `data_params$schema_table`
+- \### `data_params$schema_table`
 
   The name of the schema and table to be accessed within the SQL Server
   connection. Must be in the form myschema.mytable, with a period as a
@@ -266,15 +268,15 @@ distinct values will be treated as categoricals.<br>Default is
 # Examples
 
 As stated above, this function can QA data in SQL Server, a local
-data.table/ data.frame, or from `rads`. Here we provide an example of
-each method to QA the same data source. Since all three methods provide
-identical output, we will only explore the SQL Server QA in detail
-knowing that it is generalizable.
+data.table/ data.frame, or from `apde.data`. Here we provide an example
+of each method to QA the same data source. Since all three methods
+provide identical output, we will only explore the SQL Server QA in
+detail knowing that it is generalizable.
 
 ## QA SQL Server data
 
 ``` r
-myconnection <- rads::validate_hhsaw_key()
+myconnection <- apde.connect::connect()
 qaSQL <- etl_qa_run_pipeline(
   data_source_type = 'sql_server',
   connection = myconnection,
@@ -282,10 +284,10 @@ qaSQL <- etl_qa_run_pipeline(
     schema_table = 'birth.final_analytic',
     time_var = 'chi_year',
     time_range = c(2013, 2022),
-    cols =c('chi_age', 'race4', 'birth_weight_grams', 'birthplace_city', 
-            'num_prev_cesarean', 'mother_date_of_birth'), 
+    cols =c('chi_age', 'race4', 'birth_weight_grams', 'birthplace_city',
+            'num_prev_cesarean', 'mother_date_of_birth'),
     check_chi = TRUE
-  ), 
+  ),
   distinct_threshold = 6,
   output_directory = tempdir()
 )
@@ -295,8 +297,8 @@ qaSQL <- etl_qa_run_pipeline(
 
     Analyzing data ... running etl_qa_initial_results()
 
-    😦👿🤬⚠ 
-    The following varname and group combinations exist in the rads.data::misc_chi_byvars 
+    😦👿🤬⚠️ 
+    The following varname and group combinations exist in the chi_standard_varnames 
     standards but are missing from your dataset. Please ensure your dataset complies with
     the CHI standard.
 
@@ -309,7 +311,7 @@ qaSQL <- etl_qa_run_pipeline(
 
     Visualizing data ... running etl_qa_export_results()
 
-    Finished! Check your output_directory: C:\Users\DCOLOM~1.KC\AppData\Local\Temp\RtmpUlujd3
+    Finished! Check your output_directory: C:\Users\DCOLOM~1.KC\AppData\Local\Temp\RtmpMzHTPz
 
 Since we set `check_chi = TRUE`, the function pulled in all available
 CHI related variables and compared them to known standards. In this
@@ -327,15 +329,15 @@ which is `tempdir()`. Let’s see what is saved there:
 list.files(tempdir())
 ```
 
-    [1] "birth.final_analytic_qa_2025_07_30.xlsx"       
-    [2] "birth.final_analytic_qa_missing_2025_07_30.pdf"
-    [3] "birth.final_analytic_qa_values_2025_07_30.pdf" 
+    [1] "birth.final_analytic_qa_2026_10_22.xlsx"       
+    [2] "birth.final_analytic_qa_missing_2026_10_22.pdf"
+    [3] "birth.final_analytic_qa_values_2026_10_22.pdf" 
 
-- **birth.final_analytic_qa_missing_2025_07_30.pdf** contains graphs
+- **birth.final_analytic_qa_missing_2026_10_22.pdf** contains graphs
   like the one showin in Figure 1.
-- **birth.final_analytic_qa_values_2025_07_30.pdf** contains the graphs
+- **birth.final_analytic_qa_values_2026_10_22.pdf** contains the graphs
   like those in Figures 2a, 2b, and 2c.
-- **birth.final_analytic_qa_2025_07_30.xlsx** contains three
+- **birth.final_analytic_qa_2026_10_22.xlsx** contains three
   worksheeets, one for each of the three tables given in the Tables
   section above.
 
@@ -367,9 +369,9 @@ names(qaSQL$final)
 ## QA data.table / data.frame data in memory
 
 ``` r
-birth_data <- rads::get_data_birth(year = c(2013:2022), 
-                             kingco = F, 
-                             version = 'final')
+birth_data <- apde.data::birth(year = c(2013:2022),
+                               kingco = FALSE,
+                               version = 'final')
 
 qaDF <- etl_qa_run_pipeline(
   data_source_type = 'r_dataframe',
@@ -377,22 +379,22 @@ qaDF <- etl_qa_run_pipeline(
     data = birth_data,
     time_var = 'chi_year',
     time_range = c(2013, 2022),
-    cols = c('chi_age', 'race4', 'birth_weight_grams', 'birthplace_city', 
-             'num_prev_cesarean', 'mother_date_of_birth'), 
+    cols = c('chi_age', 'race4', 'birth_weight_grams', 'birthplace_city',
+             'num_prev_cesarean', 'mother_date_of_birth'),
     check_chi = TRUE
-  ), 
+  ),
   distinct_threshold = 6,
   output_directory = tempdir()
 )
 ```
 
-## QA `rads` data
+## QA `apde.data` data
 
 ``` r
-qaRADS <- etl_qa_run_pipeline(
-  data_source_type = 'rads',
+qaAPDEDATA <- etl_qa_run_pipeline(
+  data_source_type = 'apde.data',
   data_params = list(
-    function_name = 'get_data_birth',
+    function_name = 'birth',
     time_var = 'chi_year',
     time_range = c(2013, 2022),
     cols = c('chi_age', 'race4', 'birth_weight_grams', 'birthplace_city',
@@ -412,10 +414,10 @@ qaRADS <- etl_qa_run_pipeline(
 isTRUE(all.equal(qaDF$final, qaSQL$final))
 ```
 
-    [1] TRUE
+    [1] FALSE
 
 ``` r
-isTRUE(all.equal(qaDF$final, qaRADS$final))
+isTRUE(all.equal(qaDF$final, qaAPDEDATA$final))
 ```
 
     [1] TRUE
@@ -425,4 +427,4 @@ isTRUE(all.equal(qaDF$final, qaRADS$final))
 Remember to consult the function documentation for more detailed
 information on usage and parameters. Happy coding!
 
-– *Updated by dcolombara, 2025-07-30*
+– *Updated by dcolombara, 2026-10-22*
